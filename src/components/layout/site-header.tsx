@@ -1,0 +1,183 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { useState } from "react";
+import {
+  Search,
+  Menu,
+  MapPin,
+  CalendarDays,
+  X,
+  Facebook,
+  Youtube,
+} from "lucide-react";
+import LanguageSwitcher from "./language-switcher";
+
+const navigation = [
+  { label: "Accueil", href: "" },
+  { label: "Actualités", href: "/actualites" },
+  { label: "Niger", href: "/niger" },
+  { label: "Diffa", href: "/diffa" },
+  { label: "Afrique", href: "/afrique" },
+  { label: "International", href: "/international" },
+  { label: "Politique", href: "/politique" },
+  { label: "Société", href: "/societe" },
+  { label: "Économie", href: "/economie" },
+  { label: "Éducation", href: "/education" },
+  { label: "Santé", href: "/sante" },
+  { label: "Environnement", href: "/environnement" },
+  { label: "Culture", href: "/culture" },
+  { label: "Reportages", href: "/reportages" },
+  { label: "Vidéos", href: "/videos" },
+];
+
+export default function SiteHeader({
+  locale,
+  breakingNews,
+}: {
+  locale: string;
+  breakingNews?: string;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const today = new Intl.DateTimeFormat(
+    locale === "ha" ? "ha" : locale === "en" ? "en-GB" : "fr-FR",
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }
+  ).format(new Date());
+
+  return (
+    <header className="w-full bg-white">
+      {/* Top information bar */}
+      <div className="bg-primary text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
+          <div className="flex items-center gap-2">
+            <MapPin size={14} />
+            <span>Maïné-Soroa, Niger</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <CalendarDays size={14} />
+            <span className="capitalize">{today}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Brand section */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-6">
+        <Link href={`/${locale}`} className="flex min-w-0 items-center gap-3" aria-label="Accueil KESSALA VISION">
+          <Image
+            src="/kessala-logo.png"
+            alt="KESSALA VISION"
+            width={236}
+            height={236}
+            priority
+            className="h-[82px] w-[82px] rounded-full object-contain sm:h-[96px] sm:w-[96px]"
+          />
+          <div className="hidden sm:block">
+            <p className="text-[10px] font-bold tracking-[0.2em] text-muted">UNE FAÇON DE VOIR CLAIR</p>
+            <p className="mt-1 text-[9px] font-bold tracking-wider text-ink">INFORMER – ÉDUQUER – TRANSFORMER</p>
+          </div>
+        </Link>
+
+        <div className="hidden items-center gap-5 md:flex">
+          <LanguageSwitcher />
+
+          <Link
+            href={`/${locale}/recherche`}
+            aria-label="Search"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-paper transition hover:bg-primary hover:text-white"
+          >
+            <Search size={19} />
+          </Link>
+        </div>
+
+        <div className="flex items-center gap-3 md:hidden">
+          <LanguageSwitcher />
+
+          <button
+            type="button"
+            aria-label="Open navigation"
+            className="rounded-md bg-paper p-2 text-primary"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu size={23} />
+          </button>
+        </div>
+      </div>
+
+      {/* Main navigation */}
+      <nav className="hidden border-y border-gray-200 bg-white md:block">
+        <div className="mx-auto max-w-7xl overflow-x-auto px-4">
+          <div className="flex min-w-max items-center gap-6 py-3">
+            {navigation.map((item, index) => (
+              <Link
+                key={item.label}
+                href={`/${locale}${item.href}`}
+                className={`whitespace-nowrap text-sm font-semibold transition hover:text-secondary ${
+                  index === 0
+                    ? "text-primary"
+                    : "text-gray-700"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true">
+          <button
+            type="button"
+            className="absolute inset-0 bg-slate-950/50"
+            aria-label="Close navigation"
+            onClick={() => setMenuOpen(false)}
+          />
+          <div className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <Image src="/kessala-logo.png" alt="KESSALA VISION" width={56} height={56} className="h-14 w-14 rounded-full object-contain" />
+              <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="rounded-md p-2 text-ink">
+                <X size={22} />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {navigation.map((item) => (
+                <Link
+                  key={item.label}
+                  href={`/${locale}${item.href}`}
+                  onClick={() => setMenuOpen(false)}
+                  className="block border-b border-slate-100 py-3.5 text-sm font-bold text-ink"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+            <div className="flex items-center gap-5 border-t px-5 py-5">
+              <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={20} /></a>
+              <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Youtube size={20} /></a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Breaking news strip */}
+      <div className="bg-secondary text-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
+          <span className="shrink-0 rounded-sm bg-white px-2 py-1 text-[10px] font-black uppercase tracking-wider text-secondary">
+            À la une
+          </span>
+
+          <p className="text-xs font-medium">
+            {breakingNews ?? "KESSALA VISION — Informer, éduquer et transformer."}
+          </p>
+        </div>
+      </div>
+    </header>
+  );
+}
