@@ -76,7 +76,7 @@ export default function SiteHeader({
             width={236}
             height={236}
             priority
-            className="h-[82px] w-[82px] rounded-full object-contain sm:h-[96px] sm:w-[96px]"
+            className="h-[56px] w-[56px] rounded-full object-contain sm:h-[64px] sm:w-[64px]"
           />
           <div className="hidden sm:block">
             <p className="text-[10px] font-bold tracking-[0.2em] text-muted">UNE FAÇON DE VOIR CLAIR</p>

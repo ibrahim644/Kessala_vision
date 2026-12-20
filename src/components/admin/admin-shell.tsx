@@ -83,8 +83,9 @@ export default function AdminShell({
     <main className="min-h-screen bg-slate-100 lg:flex">
       <aside className={`${mobileOpen ? "fixed" : "hidden"} inset-y-0 left-0 z-50 w-[248px] flex-col bg-slate-950 text-white lg:flex lg:static`}>
         <div className="flex h-[72px] items-center justify-between border-b border-white/10 px-6">
-          <Link href={`/${locale}`} aria-label="Accueil KESSALA VISION">
+          <Link href={`/${locale}`} aria-label="Accueil KESSALA VISION" className="flex items-center gap-2">
             <Image src="/kessala-logo.png" alt="KESSALA VISION" width={44} height={44} className="h-11 w-11 rounded-full bg-white object-contain" />
+            <span className="text-sm font-black leading-tight tracking-wide">KESSALA <span className="text-secondary">VISION</span></span>
           </Link>
           <button type="button" onClick={() => setMobileOpen(false)} className="lg:hidden" aria-label="Fermer le menu"><X size={20} /></button>
         </div>

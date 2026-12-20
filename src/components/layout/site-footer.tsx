@@ -33,7 +33,7 @@ export default async function SiteFooter({
             alt="KESSALA VISION"
             width={150}
             height={150}
-            className="h-[150px] w-[150px] rounded-full bg-white object-contain"
+            className="h-[84px] w-[84px] rounded-full bg-white object-contain sm:h-[96px] sm:w-[96px]"
           />
 
           <p className="mt-5 max-w-sm text-sm leading-7 text-blue-100">

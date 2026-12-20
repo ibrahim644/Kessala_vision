@@ -84,8 +84,9 @@ export default async function AdminDashboard({
     <main className="min-h-screen bg-slate-100 lg:flex">
       <aside className="hidden w-[248px] shrink-0 flex-col bg-slate-950 text-white lg:flex">
         <div className="flex h-[72px] items-center border-b border-white/10 px-6">
-          <Link href={`/${locale}`} aria-label="Accueil KESSALA VISION">
+          <Link href={`/${locale}`} aria-label="Accueil KESSALA VISION" className="flex items-center gap-2">
             <Image src="/kessala-logo.png" alt="KESSALA VISION" width={44} height={44} className="h-11 w-11 rounded-full bg-white object-contain" />
+            <span className="text-sm font-black leading-tight tracking-wide">KESSALA <span className="text-secondary">VISION</span></span>
           </Link>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-5">

@@ -118,7 +118,12 @@ export async function saveArticle(formData: FormData, mode: "draft" | "submit") 
 
   const email = session?.user?.email;
   if (!email) throw new Error("Session invalide.");
-  const author = await prisma.user.findUnique({ where: { email } });
+  let author = await prisma.user.findUnique({ where: { email } });
+  if (!author && session?.user?.name) {
+    author = await prisma.user.findFirst({
+      where: { name: session.user.name },
+    });
+  }
   if (!author) throw new Error("Compte utilisateur introuvable dans la base.");
 
   let contentJson: unknown;
@@ -229,6 +234,30 @@ export async function saveArticle(formData: FormData, mode: "draft" | "submit") 
 
   revalidatePath("/fr/admin");
   revalidatePath("/fr/admin/articles");
+  if (mode === "submit") {
+    const reviewers = await prisma.user.findMany({
+      where: {
+        roles: {
+          some: {
+            role: {
+              name: { in: ["Editor-in-Chief", "Proofreader / Reviewer", "Director of Publication"] },
+            },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    if (reviewers.length > 0) {
+      await prisma.notification.createMany({
+        data: reviewers.map((reviewer) => ({
+          userId: reviewer.id,
+          title: "Nouvelle soumission",
+          message: `« ${parsed.data.title} » attend une revue éditoriale.`,
+          href: "/fr/admin/bureau-editorial",
+        })),
+      });
+    }
+  }
   return { ok: true };
 }
 
@@ -318,6 +347,28 @@ export async function submitArticle(articleId: string) {
       href: "/fr/admin/editorial-desk",
     },
   });
+  const reviewers = await prisma.user.findMany({
+    where: {
+      roles: {
+        some: {
+          role: {
+            name: { in: ["Editor-in-Chief", "Proofreader / Reviewer", "Director of Publication"] },
+          },
+        },
+      },
+    },
+    select: { id: true },
+  });
+  if (reviewers.length > 0) {
+    await prisma.notification.createMany({
+      data: reviewers.map((reviewer) => ({
+        userId: reviewer.id,
+        title: "Nouvelle soumission",
+        message: `« ${article.title} » attend une revue éditoriale.`,
+        href: "/fr/admin/bureau-editorial",
+      })),
+    });
+  }
   await prisma.auditLog.create({
     data: { userId: user.id, action: "ARTICLE_SUBMITTED", entityType: "Article", entityId: articleId, details: { status: "SUBMITTED" } },
   });
