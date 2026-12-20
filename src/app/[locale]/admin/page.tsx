@@ -161,8 +161,8 @@ export default async function AdminDashboard({
             </div>
             {menu.includes("Articles") && (
               <Link href={`/${locale}/admin/articles/nouveau`} className="flex w-fit items-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-900">
-                <PenLine size={17} />
-                Nouvel article
+                <PenLine size={17} className="text-white" />
+                <span className="text-white">Nouvel article</span>
               </Link>
             )}
           </div>

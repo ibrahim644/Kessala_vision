@@ -424,8 +424,9 @@ export default async function AdminSectionPage({
                 <p className="mt-3 text-sm text-slate-500">{info.description}</p>
               </div>
               {key === "articles" && (
-                <Link href={`/${locale}/admin/articles/nouveau`} className="hidden items-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-bold text-white sm:flex">
-                  <Plus size={17} /> Nouvel article
+                <Link href={`/${locale}/admin/articles/nouveau`} className="hidden items-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-900 sm:flex">
+                  <Plus size={17} className="text-white" />
+                  <span className="text-white">Nouvel article</span>
                 </Link>
               )}
             </div>
