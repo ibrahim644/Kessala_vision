@@ -17,7 +17,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   const article = await prisma.article.findFirst({
-    where: { slug, locale, status: "PUBLISHED" },
+    where: { slug, status: "PUBLISHED" },
     select: {
       title: true,
       excerpt: true,
@@ -115,7 +115,7 @@ export default async function ArticleDetailPage({
   const { locale, slug } = await params;
   setRequestLocale(locale);
   const article = await prisma.article.findFirst({
-    where: { slug, locale, status: "PUBLISHED" },
+    where: { slug, status: "PUBLISHED" },
     include: {
       author: { select: { name: true } },
       category: { select: { id: true, name: true, slug: true } },
@@ -128,7 +128,6 @@ export default async function ArticleDetailPage({
   const related = await prisma.article.findMany({
     where: {
       status: "PUBLISHED",
-      locale,
       id: { not: article.id },
       OR: [
         { categoryId: article.categoryId },

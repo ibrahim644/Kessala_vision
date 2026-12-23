@@ -156,14 +156,12 @@ export default async function CategoryPage({
     const articles = await prisma.article.findMany({
       where: {
         status: "PUBLISHED",
-        locale,
         tags: { some: { tagId: tag.id } },
       },
       orderBy: { publishedAt: "desc" },
       include: { author: { select: { name: true } }, category: { select: { name: true } } },
     });
-    const translatedName =
-      tag.translations.find((item) => item.locale === locale)?.name ?? tag.name;
+    const translatedName = tag.name;
     return (
       <>
         <SiteHeader locale={locale} />
@@ -199,10 +197,8 @@ export default async function CategoryPage({
     include: { translations: true },
   }).catch(() => null);
   if (dynamicCategory) {
-    const translation =
-      dynamicCategory.translations.find((item) => item.locale === locale);
     const articles = await prisma.article.findMany({
-      where: { status: "PUBLISHED", locale, categoryId: dynamicCategory.id },
+      where: { status: "PUBLISHED", categoryId: dynamicCategory.id },
       orderBy: { publishedAt: "desc" },
       include: { author: { select: { name: true } } },
     }).catch(() => []);
@@ -213,9 +209,9 @@ export default async function CategoryPage({
           <section className="bg-primary py-10 text-white">
             <div className="mx-auto max-w-7xl px-5">
               <p className="text-xs font-black uppercase tracking-widest text-orange-300">Rubrique</p>
-              <h1 className="mt-3 text-4xl font-black">{translation?.name ?? dynamicCategory.name}</h1>
-              {(translation?.description ?? dynamicCategory.description) && (
-                <p className="mt-4 max-w-2xl text-sm leading-7 text-blue-100">{translation?.description ?? dynamicCategory.description}</p>
+              <h1 className="mt-3 text-4xl font-black">{dynamicCategory.name}</h1>
+              {dynamicCategory.description && (
+                <p className="mt-4 max-w-2xl text-sm leading-7 text-blue-100">{dynamicCategory.description}</p>
               )}
             </div>
           </section>
@@ -275,7 +271,7 @@ export default async function CategoryPage({
   const newsArticles =
     key === "actualites"
       ? await prisma.article.findMany({
-          where: { status: "PUBLISHED", locale },
+          where: { status: "PUBLISHED" },
           orderBy: { publishedAt: "desc" },
           take: 100,
           include: {

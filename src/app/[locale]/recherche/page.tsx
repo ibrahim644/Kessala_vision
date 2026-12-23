@@ -28,7 +28,6 @@ export default async function SearchPage({
 
   const where = {
     status: "PUBLISHED" as const,
-    locale,
     ...(category ? { categoryId: category } : {}),
     ...(author ? { author: { name: { contains: author, mode: "insensitive" as const } } } : {}),
     ...(date

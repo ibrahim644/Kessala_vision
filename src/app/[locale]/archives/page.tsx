@@ -26,7 +26,6 @@ export default async function ArchivesPage({
   const articles = await prisma.article.findMany({
     where: {
       status: "PUBLISHED",
-      locale,
       publishedAt: { gte: start, lt: end },
     },
     orderBy: { publishedAt: "desc" },

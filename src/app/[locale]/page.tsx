@@ -50,7 +50,7 @@ export default async function HomePage({
   const [publishedArticles, spotlightArticles] = await Promise.all([
     withDatabaseRetry(() =>
       prisma.article.findMany({
-        where: { status: "PUBLISHED", locale },
+        where: { status: "PUBLISHED" },
         orderBy: [{ isBreaking: "desc" }, { publishedAt: "desc" }],
         take: 12,
         include: { category: { include: { translations: true } }, author: { select: { name: true } } },
@@ -58,7 +58,7 @@ export default async function HomePage({
     ),
     withDatabaseRetry(() =>
       prisma.article.findMany({
-        where: { status: "PUBLISHED", locale },
+        where: { status: "PUBLISHED" },
         orderBy: [{ isBreaking: "desc" }, { publishedAt: "desc" }],
         take: 100,
         select: { title: true },
@@ -73,10 +73,7 @@ export default async function HomePage({
     include: { translations: true },
   }).catch(() => []);
   let categoryLinks = dbCategories.length > 0
-    ? dbCategories.map((category) => {
-        const translation = category.translations.find((item) => item.locale === locale);
-        return [translation?.name ?? category.name, category.slug] as [string, string];
-      })
+    ? dbCategories.map((category) => [category.name, category.slug] as [string, string])
     : categories;
   const homepageSetting = await prisma.siteSetting.findUnique({
     where: { key: "homepage-editorial" },
@@ -100,7 +97,6 @@ export default async function HomePage({
     where: {
       isActive: true,
       placement: "homepage",
-      OR: [{ locale: null }, { locale }],
       AND: [
         { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
         { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
