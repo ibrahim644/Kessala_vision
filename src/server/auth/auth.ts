@@ -29,6 +29,10 @@ const demoPasswords: Record<string, string> = {
   kessalaaudio: "Kessala.com",
 };
 
+if (!process.env.AUTH_URL && process.env.VERCEL_URL) {
+  process.env.AUTH_URL = `https://${process.env.VERCEL_URL}`;
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   secret: process.env.AUTH_SECRET,
   trustHost: true,
