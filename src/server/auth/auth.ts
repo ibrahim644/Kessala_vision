@@ -63,16 +63,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               where: { username },
               include: { roles: { include: { role: true } } },
             });
-            if (!user || user.status !== "ACTIVE" || !user.passwordHash) return null;
-            if (!verifyPassword(password, user.passwordHash)) return null;
-
-            return {
-              id: user.id,
-              name: user.name,
-              email: user.email,
-              image: user.image,
-              role: user.roles.map((entry) => entry.role.name).join(", "),
-            };
+            if (user?.status === "ACTIVE" && user.passwordHash && verifyPassword(password, user.passwordHash)) {
+              return {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                image: user.image,
+                role: user.roles.map((entry) => entry.role.name).join(", "),
+              };
+            }
           } catch (error) {
             console.warn("Database login lookup failed; checking the built-in demo account", error);
           }
