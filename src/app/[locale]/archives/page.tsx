@@ -4,6 +4,8 @@ import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import { prisma } from "@/lib/prisma";
 
+export const revalidate = 60;
+
 export default async function ArchivesPage({
   params,
   searchParams,
@@ -62,6 +64,10 @@ export default async function ArchivesPage({
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {articles.map((article) => (
                 <article key={article.id} className="rounded-lg border border-slate-200 bg-white p-5">
+                  {article.coverImageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={article.coverImageUrl} alt={article.coverImageAlt ?? article.title} className="mb-4 h-44 w-full rounded-md object-cover" />
+                  )}
                   <p className="text-[10px] font-black uppercase text-secondary">{article.category?.name ?? "Actualité"}</p>
                   <Link href={`/${locale}/articles/${article.slug}`} className="mt-2 block font-black leading-snug text-ink hover:text-primary">{article.title}</Link>
                   <p className="mt-3 text-xs text-slate-400">{article.author.name}{article.publishedAt ? ` · ${article.publishedAt.toLocaleDateString(locale)}` : ""}</p>

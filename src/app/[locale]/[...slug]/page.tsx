@@ -1,10 +1,12 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import { prisma } from "@/lib/prisma";
 import { submitContact } from "@/server/actions/communication";
+
+export const revalidate = 60;
 
 const knownPages: Record<string, { title: string; intro: string }> = {
   actualites: { title: "Actualités", intro: "Toute l'actualité locale, nationale, régionale, africaine et internationale." },
@@ -28,6 +30,7 @@ const knownPages: Record<string, { title: string; intro: string }> = {
   "mentions-legales": { title: "Mentions légales", intro: "Informations légales concernant l'éditeur et l'exploitation de KESSALA VISION." },
   "conditions-utilisation": { title: "Conditions d'utilisation", intro: "Règles d'utilisation du portail numérique KESSALA VISION." },
   recherche: { title: "Recherche", intro: "Recherchez une information, un reportage ou une rubrique." },
+  newsletter: { title: "Newsletter", intro: "Retrouvez les éditions envoyées par la rédaction de KESSALA VISION." },
 };
 
 export default async function CategoryPage({
@@ -222,11 +225,25 @@ export default async function CategoryPage({
             ) : (
               <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {articles.map((article) => (
-                  <article key={article.id} className="rounded-lg border border-slate-200 bg-white p-5">
-                    <Link href={`/${locale}/articles/${article.slug}`} className="block font-black text-ink hover:text-primary">{article.title}</Link>
-                    {article.excerpt && <p className="mt-3 text-sm leading-6 text-muted">{article.excerpt}</p>}
-                    <p className="mt-4 text-xs text-slate-400">{article.author.name}</p>
-                  </article>
+                  <Link
+                    key={article.id}
+                    href={`/${locale}/articles/${article.slug}`}
+                    className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-secondary hover:shadow-lg"
+                  >
+                    {article.coverImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={article.coverImageUrl}
+                        alt={article.coverImageAlt ?? article.title}
+                        className="h-52 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                      />
+                    )}
+                    <div className="p-5">
+                      <h2 className="block font-black text-ink group-hover:text-primary">{article.title}</h2>
+                      {article.excerpt && <p className="mt-3 text-sm leading-6 text-muted">{article.excerpt}</p>}
+                      <p className="mt-4 text-xs text-slate-400">{article.author.name}</p>
+                    </div>
+                  </Link>
                 ))}
               </div>
             )}
@@ -253,6 +270,32 @@ export default async function CategoryPage({
           orderBy: [{ isFeatured: "desc" }, { publishedAt: "desc" }],
           take: 24,
           include: { items: { include: { article: true, video: true }, orderBy: { position: "asc" } } },
+        }).catch(() => [])
+      : [];
+  const newsArticles =
+    key === "actualites"
+      ? await prisma.article.findMany({
+          where: { status: "PUBLISHED", locale },
+          orderBy: { publishedAt: "desc" },
+          take: 100,
+          include: {
+            author: { select: { name: true } },
+            category: { select: { name: true } },
+          },
+        }).catch(() => [])
+      : [];
+  const newsletterCampaigns =
+    key === "newsletter"
+      ? await prisma.newsletterCampaign.findMany({
+          where: { status: "SENT" },
+          orderBy: { sentAt: "desc" },
+          take: 50,
+          select: {
+            id: true,
+            subject: true,
+            content: true,
+            sentAt: true,
+          },
         }).catch(() => [])
       : [];
 
@@ -321,6 +364,85 @@ export default async function CategoryPage({
                         Voir la collection →
                       </Link>
                     </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : key === "actualites" ? (
+          <section className="mx-auto max-w-7xl px-5 py-12">
+            {newsArticles.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+                <h2 className="text-xl font-black text-ink">Aucune actualité publiée</h2>
+              </div>
+            ) : (
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {newsArticles.map((article) => (
+                  <Link
+                    key={article.id}
+                    href={`/${locale}/articles/${article.slug}`}
+                    className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-secondary hover:shadow-lg"
+                  >
+                    {article.coverImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={article.coverImageUrl}
+                        alt={article.coverImageAlt ?? article.title}
+                        className="h-52 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                      />
+                    )}
+                    <div className="p-5">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-secondary">
+                        {article.category?.name ?? "Actualité"}
+                      </p>
+                      <h2 className="mt-2 block text-lg font-black leading-snug text-ink group-hover:text-primary">
+                        {article.title}
+                      </h2>
+                      {article.excerpt && (
+                        <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted">
+                          {article.excerpt}
+                        </p>
+                      )}
+                      <p className="mt-4 text-xs text-slate-400">
+                        {article.author.name}
+                        {article.publishedAt ? ` · ${article.publishedAt.toLocaleDateString(locale)}` : ""}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : key === "newsletter" ? (
+          <section className="mx-auto max-w-5xl px-5 py-12">
+            {newsletterCampaigns.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+                <h2 className="text-xl font-black text-ink">Aucune newsletter publiée</h2>
+                <p className="mt-3 text-sm text-muted">
+                  Les newsletters envoyées apparaîtront ici.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {newsletterCampaigns.map((campaign) => (
+                  <article
+                    key={campaign.id}
+                    className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+                  >
+                    <p className="text-[10px] font-black uppercase tracking-widest text-secondary">
+                      Édition newsletter
+                    </p>
+                    <h2 className="mt-2 text-xl font-black text-ink">
+                      {campaign.subject}
+                    </h2>
+                    {campaign.sentAt && (
+                      <p className="mt-2 text-xs text-slate-400">
+                        Envoyée le {campaign.sentAt.toLocaleString(locale)}
+                      </p>
+                    )}
+                    <p className="mt-5 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                      {campaign.content}
+                    </p>
                   </article>
                 ))}
               </div>

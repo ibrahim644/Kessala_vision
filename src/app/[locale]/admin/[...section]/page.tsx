@@ -51,7 +51,7 @@ async function ArticleEditorLoader({
     ? await prisma.category.findMany({
         orderBy: { name: "asc" },
         select: { id: true, name: true },
-      })
+      }).catch(() => [])
     : [];
 
   let initialArticle:
@@ -80,12 +80,12 @@ async function ArticleEditorLoader({
         revisions: { orderBy: { createdAt: "desc" }, take: 20 },
         reviewComments: { orderBy: { createdAt: "desc" }, take: 20 },
       },
-    });
+    }).catch(() => null);
     if (article) {
       if (role === "Journalist / Correspondent" && article.authorId) {
         const session = await auth();
         const author = session?.user?.email
-          ? await prisma.user.findUnique({ where: { email: session.user.email } })
+          ? await prisma.user.findUnique({ where: { email: session.user.email } }).catch(() => null)
           : null;
         if (!author || article.authorId !== author.id) redirect(`/${locale}/admin/articles`);
       }
@@ -141,9 +141,16 @@ export default async function AdminSectionPage({
   const isArticleEditor =
     key === "articles" && (section[1] === "nouveau" || section[2] === "modifier");
   const info = titles[key] ?? { title: key, description: "Module de gestion KESSALA VISION." };
-  const role =
+  const sessionRole =
     (session.user as typeof session.user & { role?: string }).role ??
     "Journalist / Correspondent";
+  const role =
+    sessionRole
+      .split(",")
+      .map((item) => item.trim())
+      .find((item) =>
+        ["Administrator", "Director of Publication", "Editor-in-Chief", "Journalist / Correspondent", "Proofreader / Reviewer", "Audiovisual Manager"].includes(item)
+      ) ?? "Journalist / Correspondent";
   const currentUser = session.user.email
     ? await prisma.user.findUnique({
         where: { email: session.user.email },

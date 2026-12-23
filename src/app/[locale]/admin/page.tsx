@@ -23,7 +23,7 @@ import AdminSignOut from "@/components/admin/admin-sign-out";
 import { prisma } from "@/lib/prisma";
 
 const rolePermissions: Record<string, string[]> = {
-  Administrator: ["Vue d'ensemble", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Newsletter", "Demandes", "Publicités", "Statistiques", "Utilisateurs", "Médias", "Paramètres"],
+  Administrator: ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Newsletter", "Demandes", "Publicités", "Statistiques", "Utilisateurs", "Médias", "Paramètres"],
   "Director of Publication": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Newsletter", "Demandes", "Publicités", "Statistiques", "Médias"],
   "Editor-in-Chief": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Médias"],
   "Journalist / Correspondent": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions"],
@@ -65,7 +65,12 @@ export default async function AdminDashboard({
         })
     : null;
   const notifications = notificationUser?.notifications ?? [];
-  const menu = rolePermissions[role] ?? ["Vue d'ensemble", "Articles"];
+  const resolvedRole =
+    role
+      .split(",")
+      .map((item) => item.trim())
+      .find((item) => rolePermissions[item]) ?? role;
+  const menu = rolePermissions[resolvedRole] ?? ["Vue d'ensemble", "Articles"];
   const name = session.user.name ?? "Utilisateur";
   const initials = name
     .split(" ")
@@ -74,11 +79,37 @@ export default async function AdminDashboard({
     .slice(0, 2)
     .toUpperCase();
 
-  const articles = [
-    { title: "Maïné-Soroa au cœur des initiatives locales", status: "À réviser", author: "Mahamane Sani", time: "Il y a 18 min", accent: "amber" },
-    { title: "Les perspectives économiques de la région de Diffa", status: "Soumis", author: "Fatima Moussa", time: "Il y a 1 h", accent: "blue" },
-    { title: "Éducation : les nouveaux projets communautaires", status: "Approuvé", author: "Zeinabou Harouna", time: "Hier", accent: "emerald" },
-  ];
+  const recentArticles = await prisma.article.findMany({
+    orderBy: { updatedAt: "desc" },
+    take: 5,
+    include: { author: { select: { name: true } } },
+  }).catch(() => []);
+  const statusLabels: Record<string, { label: string; accent: "amber" | "blue" | "emerald" }> = {
+    DRAFT: { label: "Brouillon", accent: "blue" },
+    SUBMITTED: { label: "Soumis", accent: "blue" },
+    UNDER_REVIEW: { label: "À réviser", accent: "amber" },
+    CHANGES_REQUESTED: { label: "Corrections", accent: "amber" },
+    APPROVED: { label: "Approuvé", accent: "emerald" },
+    SCHEDULED: { label: "Programmé", accent: "emerald" },
+    PUBLISHED: { label: "Publié", accent: "emerald" },
+    REJECTED: { label: "Rejeté", accent: "amber" },
+    ARCHIVED: { label: "Archivé", accent: "blue" },
+  };
+  const articles = recentArticles.map((article) => ({
+    id: article.id,
+    title: article.title,
+    status: statusLabels[article.status]?.label ?? article.status,
+    author: article.author.name,
+    time: article.updatedAt.toLocaleDateString("fr-FR"),
+    accent: statusLabels[article.status]?.accent ?? "blue",
+  }));
+  const [publishedCount, pendingCount, draftCount] = await Promise.all([
+    prisma.article.count({ where: { status: "PUBLISHED" } }),
+    prisma.article.count({
+      where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "CHANGES_REQUESTED", "APPROVED"] } },
+    }),
+    prisma.article.count({ where: { status: "DRAFT" } }),
+  ]).catch(() => [0, 0, 0]);
 
   return (
     <main className="min-h-screen bg-slate-100 lg:flex">
@@ -115,7 +146,7 @@ export default async function AdminDashboard({
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-xs font-black">{initials}</div>
             <div className="min-w-0">
               <p className="truncate text-xs font-bold">{name}</p>
-              <p className="mt-1 truncate text-[10px] text-slate-400">{role}</p>
+              <p className="mt-1 truncate text-[10px] text-slate-400">{resolvedRole}</p>
             </div>
           </div>
         </div>
@@ -169,9 +200,9 @@ export default async function AdminDashboard({
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { label: "Articles publiés", value: "24", detail: "+8 cette semaine", icon: CheckCircle2, color: "text-emerald-600 bg-emerald-50" },
-              { label: "En attente", value: "7", detail: "2 à priorité élevée", icon: Clock3, color: "text-amber-600 bg-amber-50" },
-              { label: "Brouillons", value: "12", detail: "3 nouveaux", icon: FileText, color: "text-blue-600 bg-blue-50" },
+              { label: "Articles publiés", value: String(publishedCount), detail: "Disponibles sur le site", icon: CheckCircle2, color: "text-emerald-600 bg-emerald-50" },
+              { label: "En attente", value: String(pendingCount), detail: "Soumissions et validations", icon: Clock3, color: "text-amber-600 bg-amber-50" },
+              { label: "Brouillons", value: String(draftCount), detail: "Articles non soumis", icon: FileText, color: "text-blue-600 bg-blue-50" },
               { label: "Traductions", value: "5", detail: "4 langues actives", icon: Languages, color: "text-violet-600 bg-violet-50" },
             ].map((stat) => (
               <article key={stat.label} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
@@ -194,10 +225,14 @@ export default async function AdminDashboard({
                 {menu.includes("Articles") && <Link href={`/${locale}/admin/articles`} className="text-xs font-bold text-primary">Voir tous</Link>}
               </div>
               <div className="divide-y divide-slate-100">
-                {articles.map((article) => (
-                  <div key={article.title} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                {articles.length === 0 ? (
+                  <p className="px-5 py-10 text-center text-sm text-slate-500">Aucun article créé.</p>
+                ) : articles.map((article) => (
+                  <div key={article.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-800">{article.title}</p>
+                      <Link href={`/${locale}/admin/bureau-editorial`} className="block truncate text-sm font-bold text-slate-800 hover:text-primary">
+                        {article.title}
+                      </Link>
                       <p className="mt-1 text-xs text-slate-400">{article.author} · {article.time}</p>
                     </div>
                     <span className={`w-fit rounded-full px-2.5 py-1 text-[10px] font-black ${
@@ -215,7 +250,7 @@ export default async function AdminDashboard({
                 <ShieldCheck size={18} className="text-secondary" />
                 <h3 className="font-black text-slate-900">Votre accès</h3>
               </div>
-              <p className="mt-4 text-sm font-bold text-primary">{role}</p>
+              <p className="mt-4 text-sm font-bold text-primary">{resolvedRole}</p>
               <div className="mt-4 space-y-2">
                 {menu.map((item) => (
                   <div key={item} className="flex items-center gap-2 text-xs text-slate-500">
@@ -229,6 +264,7 @@ export default async function AdminDashboard({
 
           <section className="mt-6 grid gap-4 md:grid-cols-3">
             {[
+              ...(menu.includes("Bureau éditorial") ? [{ title: "Revoir les soumissions", text: "Examiner, approuver, programmer ou publier les articles.", icon: FileText, href: "bureau-editorial" }] : []),
               { title: "Soumettre un article", text: "Créer puis envoyer à la revue éditoriale.", icon: PenLine, href: "articles/nouveau" },
               { title: "Gérer les traductions", text: "Préparer les versions linguistiques.", icon: Languages, href: "traductions" },
               { title: "Consulter les médias", text: "Bibliothèque vidéo et photothèque.", icon: Video, href: "medias" },

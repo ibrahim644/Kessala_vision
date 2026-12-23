@@ -53,17 +53,27 @@ export async function POST(request: Request) {
 
   const publicUrl = `${endpoint.replace(/\/$/, "")}/${bucket}/${key}`;
   const email = session.user.email;
-  const uploader = email ? await prisma.user.findUnique({ where: { email } }) : null;
-  await prisma.mediaAsset.create({
-    data: {
-      storageKey: key,
-      publicUrl,
-      fileName: file instanceof File ? file.name : key.split("/").pop() || "image",
-      mimeType: file.type,
-      sizeBytes: file.size,
-      uploadedById: uploader?.id,
-      folder: "articles",
-    },
-  });
+  const uploader = email
+    ? await prisma.user.findUnique({ where: { email } }).catch(() => null)
+    : null;
+  try {
+    await prisma.mediaAsset.create({
+      data: {
+        storageKey: key,
+        publicUrl,
+        fileName: file instanceof File ? file.name : key.split("/").pop() || "image",
+        mimeType: file.type,
+        sizeBytes: file.size,
+        uploadedById: uploader?.id,
+        folder: "articles",
+      },
+    });
+  } catch (error) {
+    console.error("Could not register uploaded media in the database", error);
+    return NextResponse.json(
+      { error: "Le fichier a été envoyé, mais la base de données est temporairement inaccessible." },
+      { status: 503 }
+    );
+  }
   return NextResponse.json({ url: publicUrl, key });
 }

@@ -37,7 +37,7 @@ export default function SiteHeader({
   breakingNews,
 }: {
   locale: string;
-  breakingNews?: string;
+  breakingNews?: string | string[];
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const today = new Intl.DateTimeFormat(
@@ -172,10 +172,29 @@ export default function SiteHeader({
           <span className="shrink-0 rounded-sm bg-white px-2 py-1 text-[10px] font-black uppercase tracking-wider text-secondary">
             À la une
           </span>
-
-          <p className="text-xs font-medium">
-            {breakingNews ?? "KESSALA VISION — Informer, éduquer et transformer."}
-          </p>
+          {Array.isArray(breakingNews) && breakingNews.length > 1 ? (
+            <div className="spotlight-window min-w-0 flex-1 overflow-hidden" aria-label="Actualités à la une">
+              <div
+                className="spotlight-track"
+                style={{ animationDuration: `${Math.max(18, breakingNews.length * 3)}s` }}
+              >
+                {[...breakingNews, ...breakingNews].map((headline, index) => (
+                  <p
+                    key={`${headline}-${index}`}
+                    className="spotlight-item flex h-6 shrink-0 items-center whitespace-nowrap px-8 text-xs font-medium"
+                  >
+                    {headline}
+                  </p>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="truncate text-xs font-medium">
+              {Array.isArray(breakingNews)
+                ? breakingNews[0]
+                : breakingNews ?? "KESSALA VISION — Informer, éduquer et transformer."}
+            </p>
+          )}
         </div>
       </div>
     </header>

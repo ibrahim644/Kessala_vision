@@ -11,15 +11,25 @@
 * {
   box-sizing: border-box;
 }
-@theme inline {
-  --color-primary: var(--kv-blue);
-  --color-secondary: var(--kv-orange);
-  --color-ink: var(--kv-ink);
-  --color-muted: var(--kv-muted);
-  --color-paper: var(--kv-paper);
 
-  --font-sans: Arial, Helvetica, sans-serif;
-}
+/* Tailwind theme aliases as standard CSS utilities. */
+.bg-primary { background-color: var(--kv-blue); }
+.bg-secondary { background-color: var(--kv-orange); }
+.bg-ink { background-color: var(--kv-ink); }
+.bg-muted { background-color: var(--kv-muted); }
+.bg-paper { background-color: var(--kv-paper); }
+
+.text-primary { color: var(--kv-blue); }
+.text-secondary { color: var(--kv-orange); }
+.text-ink { color: var(--kv-ink); }
+.text-muted { color: var(--kv-muted); }
+.text-paper { color: var(--kv-paper); }
+
+.border-primary { border-color: var(--kv-blue); }
+.border-secondary { border-color: var(--kv-orange); }
+.border-ink { border-color: var(--kv-ink); }
+.border-muted { border-color: var(--kv-muted); }
+.border-paper { border-color: var(--kv-paper); }
 
 html {
   scroll-behavior: smooth;
@@ -93,4 +103,34 @@ a {
   width: 100%;
   border-radius: 0.5rem;
   object-fit: cover;
+}
+
+.spotlight-window {
+  height: 1.5rem;
+}
+
+.spotlight-track {
+  display: flex;
+  width: max-content;
+  animation: spotlight-scroll linear infinite;
+  will-change: transform;
+}
+
+.spotlight-window:hover .spotlight-track {
+  animation-play-state: paused;
+}
+
+@keyframes spotlight-scroll {
+  from {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-track {
+    animation: none;
+  }
 }

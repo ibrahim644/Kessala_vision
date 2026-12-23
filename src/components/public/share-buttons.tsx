@@ -1,6 +1,6 @@
 "use client";
 
-import { Facebook, Link as LinkIcon, Send } from "lucide-react";
+import { Facebook, Instagram, Link as LinkIcon, Send } from "lucide-react";
 
 export default function ShareButtons({ title }: { title: string }) {
   function shareUrl() {
@@ -28,6 +28,17 @@ export default function ShareButtons({ title }: { title: string }) {
         className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white"
       >
         <Send size={16} />
+      </a>
+      <a
+        href="https://www.instagram.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Ouvrir Instagram"
+        title="Ouvrir Instagram"
+        onClick={() => navigator.clipboard?.writeText(`${title}\n${window.location.href}`)}
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 text-white"
+      >
+        <Instagram size={16} />
       </a>
       <button
         type="button"

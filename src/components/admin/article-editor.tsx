@@ -69,6 +69,7 @@ export default function ArticleEditor({
   const [metaTitle, setMetaTitle] = useState(initialArticle?.metaTitle ?? "");
   const [metaDescription, setMetaDescription] = useState(initialArticle?.metaDescription ?? "");
   const [tags, setTags] = useState(initialArticle?.tags?.join(", ") ?? "");
+  const [articleId, setArticleId] = useState(initialArticle?.id ?? "");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState(false);
@@ -156,7 +157,7 @@ export default function ArticleEditor({
     setSaving(true);
     setMessage("");
     const formData = new FormData();
-    formData.append("articleId", initialArticle?.id ?? "");
+    formData.append("articleId", articleId);
     formData.append("title", title);
     formData.append("excerpt", excerpt);
     formData.append("content", JSON.stringify(editor.getJSON()));
@@ -169,7 +170,8 @@ export default function ArticleEditor({
     formData.append("tags", tags);
 
     try {
-      await saveArticle(formData, mode);
+      const result = await saveArticle(formData, mode);
+      if (result.id) setArticleId(result.id);
       setMessage(mode === "draft" ? "Brouillon enregistré." : "Article soumis pour revue.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Enregistrement impossible.");

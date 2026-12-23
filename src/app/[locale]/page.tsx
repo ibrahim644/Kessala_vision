@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Clock3, Play, ArrowRight, Mail } from "lucide-react";
 import { setRequestLocale } from "next-intl/server";
 import SiteHeader from "@/components/layout/site-header";
@@ -7,26 +7,23 @@ import { prisma } from "@/lib/prisma";
 import { subscribeNewsletter } from "@/server/actions/communication";
 import AdBanner from "@/components/public/ad-banner";
 
-const articles = [
-  {
-    category: "Niger",
-    title: "Maïné-Soroa au cœur des initiatives pour le développement local",
-    excerpt: "Les acteurs communautaires renforcent leurs actions pour soutenir les familles et dynamiser l'économie locale.",
-    time: "Il y a 2 h",
-  },
-  {
-    category: "Diffa",
-    title: "Diffa : nouvelles perspectives pour l'autonomie des jeunes",
-    excerpt: "Des jeunes entrepreneurs présentent des projets porteurs au service de leur région.",
-    time: "Il y a 4 h",
-  },
-  {
-    category: "Société",
-    title: "Éducation, santé et solidarité au centre des préoccupations",
-    excerpt: "À travers plusieurs initiatives, les communautés locales placent le vivre ensemble au premier plan.",
-    time: "Il y a 6 h",
-  },
-];
+export const revalidate = 60;
+export const dynamic = "force-dynamic";
+
+async function withDatabaseRetry<T>(operation: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (attempt < 3) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 750));
+      }
+    }
+  }
+  throw lastError;
+}
 
 const categories = [
   ["Niger", "niger"],
@@ -50,12 +47,24 @@ export default async function HomePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const publishedArticles = await prisma.article.findMany({
-    where: { status: "PUBLISHED", locale },
-    orderBy: [{ isBreaking: "desc" }, { publishedAt: "desc" }],
-    take: 12,
-    include: { category: { include: { translations: true } }, author: { select: { name: true } } },
-  }).catch(() => []);
+  const [publishedArticles, spotlightArticles] = await Promise.all([
+    withDatabaseRetry(() =>
+      prisma.article.findMany({
+        where: { status: "PUBLISHED", locale },
+        orderBy: [{ isBreaking: "desc" }, { publishedAt: "desc" }],
+        take: 12,
+        include: { category: { include: { translations: true } }, author: { select: { name: true } } },
+      })
+    ),
+    withDatabaseRetry(() =>
+      prisma.article.findMany({
+        where: { status: "PUBLISHED", locale },
+        orderBy: [{ isBreaking: "desc" }, { publishedAt: "desc" }],
+        take: 100,
+        select: { title: true },
+      })
+    ),
+  ]);
   const featuredArticle =
     publishedArticles.find((article) => article.isFeatured) ?? publishedArticles[0];
   const dbCategories = await prisma.category.findMany({
@@ -80,6 +89,12 @@ export default async function HomePage({
     typeof homepageValue.breakingNews === "string" && homepageValue.breakingNews
       ? homepageValue.breakingNews
       : "KESSALA VISION — Informer, éduquer et transformer.";
+  const spotlightHeadlines = [
+    ...new Set([
+      breakingNews,
+      ...spotlightArticles.map((article) => article.title.trim()).filter(Boolean),
+    ]),
+  ];
   const now = new Date();
   const advertisements = await prisma.advertisement.findMany({
     where: {
@@ -104,44 +119,45 @@ export default async function HomePage({
     ];
   }
 
-  const heroCards = (publishedArticles.length > 0
-    ? publishedArticles.slice(1, 3)
-    : articles.slice(0, 2)
-  ).map((article) => ({
+  const heroCards = publishedArticles.slice(1, 3).map((article) => ({
+    slug: article.slug,
     title: article.title,
-    category:
-      typeof article.category === "string"
-        ? article.category
-        : article.category?.name ?? "Actualité",
-    time:
-      "time" in article
-        ? article.time
-        : article.publishedAt?.toLocaleDateString(locale) ?? "Publié",
+    excerpt: article.excerpt ?? "",
+    coverImageUrl: article.coverImageUrl,
+    category: article.category?.name ?? "Actualité",
+    time: article.publishedAt?.toLocaleDateString(locale) ?? "Publié",
   }));
 
-  const latestCards = (publishedArticles.length > 0
-    ? publishedArticles
-    : articles
-  ).map((article) => ({
+  const latestCards = publishedArticles.map((article) => ({
+    slug: article.slug,
     title: article.title,
-    excerpt: article.excerpt,
-    category:
-      typeof article.category === "string"
-        ? article.category
-        : article.category?.name ?? "Actualité",
-    time:
-      "time" in article
-        ? article.time
-        : article.publishedAt?.toLocaleDateString(locale) ?? "Publié",
+    excerpt: article.excerpt ?? "",
+    coverImageUrl: article.coverImageUrl,
+    category: article.category?.name ?? "Actualité",
+    time: article.publishedAt?.toLocaleDateString(locale) ?? "Publié",
   }));
 
   return (
     <>
-      <SiteHeader locale={locale} breakingNews={breakingNews} />
+      <SiteHeader locale={locale} breakingNews={spotlightHeadlines} />
       <main className="bg-paper">
         <section className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,.75fr)]">
-            <article className="group relative min-h-[440px] overflow-hidden rounded-lg bg-primary sm:min-h-[520px]">
+            <Link
+              href={featuredArticle && "slug" in featuredArticle ? `/${locale}/articles/${featuredArticle.slug}` : `/${locale}/actualites`}
+              className="group relative block min-h-[440px] overflow-hidden rounded-lg bg-primary sm:min-h-[520px]"
+            >
+              {featuredArticle && "coverImageUrl" in featuredArticle && featuredArticle.coverImageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={featuredArticle.coverImageUrl}
+                  alt={featuredArticle.coverImageAlt ?? featuredArticle.title}
+                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                />
+              )}
+              {featuredArticle && "coverImageUrl" in featuredArticle && featuredArticle.coverImageUrl && (
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/35 to-slate-950/10" />
+              )}
               <div className="absolute -right-28 -top-28 h-80 w-80 rounded-full border-[44px] border-white/10" />
               <div className="absolute -bottom-24 right-14 h-64 w-64 rotate-12 rounded-[3rem] bg-secondary/90" />
               <div className="absolute right-0 top-0 h-full w-1/2 bg-gradient-to-l from-blue-950/30 to-transparent" />
@@ -159,12 +175,27 @@ export default async function HomePage({
                   <span className="flex items-center gap-1.5"><Clock3 size={14} /> Aujourd’hui, 08:30</span>
                 </div>
               </div>
-            </article>
+              {featuredArticle?.excerpt && (
+                <div className="pointer-events-none absolute inset-x-5 bottom-5 z-30 translate-y-4 rounded-lg bg-slate-950/95 p-5 text-white opacity-0 shadow-2xl transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:inset-x-auto sm:right-5 sm:w-[360px]">
+                  <p className="line-clamp-4 text-sm leading-6">{featuredArticle.excerpt}</p>
+                  <span className="mt-4 inline-block rounded-md bg-secondary px-4 py-2.5 text-xs font-black">Continue reading</span>
+                </div>
+              )}
+            </Link>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
               {heroCards.map((article) => (
-                <article key={article.title} className="group overflow-hidden rounded-lg border border-slate-200 bg-white">
+                <Link
+                  key={article.title}
+                  href={article.slug ? `/${locale}/articles/${article.slug}` : `/${locale}/actualites`}
+                  className="group relative overflow-hidden rounded-lg border border-slate-200 bg-white"
+                >
                   <div className="relative flex h-44 items-end overflow-hidden bg-gradient-to-br from-primary to-blue-950 p-5 sm:h-48 lg:h-44">
+                    {article.coverImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={article.coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                    )}
+                    {article.coverImageUrl && <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />}
                     <span className="absolute -right-8 -top-8 h-28 w-28 rounded-full border-[18px] border-white/10" />
                     <span className="absolute bottom-5 right-5 text-6xl font-black text-white/10">KV</span>
                     <span className="absolute left-4 top-4 bg-primary px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white">
@@ -177,7 +208,13 @@ export default async function HomePage({
                       <Clock3 size={13} /> {article.time}
                     </p>
                   </div>
-                </article>
+                  {article.excerpt && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 translate-y-3 rounded-md bg-slate-950/95 p-4 text-white opacity-0 shadow-xl transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                      <p className="line-clamp-3 text-xs leading-5">{article.excerpt}</p>
+                      <span className="pointer-events-auto mt-3 inline-block rounded-md bg-secondary px-3 py-2 text-xs font-black">Continue reading</span>
+                    </div>
+                  )}
+                </Link>
               ))}
             </div>
           </div>
@@ -191,8 +228,16 @@ export default async function HomePage({
             </div>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {latestCards.map((article) => (
-                <article key={article.title} className="group grid grid-cols-[110px_1fr] gap-4 md:block">
+                <Link
+                  key={article.title}
+                  href={article.slug ? `/${locale}/articles/${article.slug}` : `/${locale}/actualites`}
+                  className="group relative grid grid-cols-[110px_1fr] gap-4 md:block"
+                >
                   <div className="relative flex h-[105px] items-end overflow-hidden rounded-md bg-gradient-to-br from-primary to-slate-900 p-3 md:h-52">
+                    {article.coverImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={article.coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                    )}
                     <span className="absolute -right-5 -top-5 h-20 w-20 rounded-full border-[12px] border-white/10" />
                     <span className="text-2xl font-black text-white/20 md:text-4xl">KV</span>
                   </div>
@@ -206,7 +251,13 @@ export default async function HomePage({
                       <Clock3 size={13} /> {article.time}
                     </p>
                   </div>
-                </article>
+                  {article.excerpt && (
+                    <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 translate-y-3 rounded-md bg-slate-950/95 p-4 text-white opacity-0 shadow-xl transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                      <p className="line-clamp-3 text-xs leading-5">{article.excerpt}</p>
+                      <span className="pointer-events-auto mt-3 inline-block rounded-md bg-secondary px-3 py-2 text-xs font-black">Continue reading</span>
+                    </div>
+                  )}
+                </Link>
               ))}
             </div>
           </div>

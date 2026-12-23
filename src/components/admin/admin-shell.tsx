@@ -29,7 +29,7 @@ type NotificationRow = {
 };
 
 const rolePermissions: Record<string, string[]> = {
-  Administrator: ["Vue d'ensemble", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Newsletter", "Demandes", "Publicités", "Statistiques", "Utilisateurs", "Médias", "Paramètres"],
+  Administrator: ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Newsletter", "Demandes", "Publicités", "Statistiques", "Utilisateurs", "Médias", "Paramètres"],
   "Director of Publication": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Newsletter", "Demandes", "Publicités", "Statistiques", "Médias"],
   "Editor-in-Chief": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions", "Rubriques", "Tags", "Accueil éditorial", "Médias"],
   "Journalist / Correspondent": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions"],
@@ -76,7 +76,12 @@ export default function AdminShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const menu = rolePermissions[role] ?? ["Vue d'ensemble", "Articles"];
+  const resolvedRole =
+    role
+      .split(",")
+      .map((item) => item.trim())
+      .find((item) => rolePermissions[item]) ?? role;
+  const menu = rolePermissions[resolvedRole] ?? ["Vue d'ensemble", "Articles"];
   const initials = name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 
   return (

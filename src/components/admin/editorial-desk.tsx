@@ -100,7 +100,7 @@ export default function EditorialDesk({
                 </label>
               )}
 
-              {["Editor-in-Chief", "Proofreader / Reviewer"].includes(role) && (
+              {["Editor-in-Chief", "Proofreader / Reviewer", "Administrator"].includes(role) && (
                 <>
                   <label className="block text-xs font-bold text-slate-600">
                     Commentaire ou correction
@@ -114,7 +114,7 @@ export default function EditorialDesk({
                 </>
               )}
 
-              {role === "Director of Publication" && (
+              {["Director of Publication", "Administrator"].includes(role) && (
                 <>
                   <label className="block text-xs font-bold text-slate-600">
                     Programmation

@@ -9,20 +9,24 @@ import type { ArticleStatus } from "@prisma/client";
 import { syncArticleMediaUsages } from "@/server/actions/media";
 
 const rolePermissions: Record<string, Set<string>> = {
-  Administrator: new Set(["articles.view"]),
-  "Director of Publication": new Set(["articles.view", "articles.review", "articles.publish"]),
-  "Editor-in-Chief": new Set(["articles.view", "articles.review"]),
+  Administrator: new Set(["articles.view", "articles.create", "articles.submit", "articles.review", "articles.publish"]),
+  "Director of Publication": new Set(["articles.view", "articles.create", "articles.submit", "articles.review", "articles.publish"]),
+  "Editor-in-Chief": new Set(["articles.view", "articles.create", "articles.submit", "articles.review"]),
   "Journalist / Correspondent": new Set(["articles.view", "articles.create", "articles.submit"]),
   "Proofreader / Reviewer": new Set(["articles.view", "articles.review"]),
-  "Audiovisual Manager": new Set(["articles.view", "media.manage"]),
+  "Audiovisual Manager": new Set(["articles.view", "articles.create", "articles.submit", "media.manage"]),
 };
 
 function roleFor(session: Session | null) {
   if (!session?.user) return null;
-  return (
+  const role =
     (session.user as typeof session.user & { role?: string }).role ??
-    null
-  );
+    null;
+  if (!role) return null;
+  return role
+    .split(",")
+    .map((item) => item.trim())
+    .find((item) => rolePermissions[item]) ?? role.trim();
 }
 
 function can(role: string | null, permission: string) {
@@ -118,11 +122,19 @@ export async function saveArticle(formData: FormData, mode: "draft" | "submit") 
 
   const email = session?.user?.email;
   if (!email) throw new Error("Session invalide.");
-  let author = await prisma.user.findUnique({ where: { email } });
-  if (!author && session?.user?.name) {
-    author = await prisma.user.findFirst({
-      where: { name: session.user.name },
-    });
+  let author;
+  try {
+    author = await prisma.user.findUnique({ where: { email } });
+    if (!author && session?.user?.name) {
+      author = await prisma.user.findFirst({
+        where: { name: session.user.name },
+      });
+    }
+  } catch (error) {
+    throw new Error(
+      "La base de données est temporairement inaccessible. Réessayez dans quelques instants.",
+      { cause: error }
+    );
   }
   if (!author) throw new Error("Compte utilisateur introuvable dans la base.");
 
@@ -199,11 +211,47 @@ export async function saveArticle(formData: FormData, mode: "draft" | "submit") 
         },
       },
     });
-    await syncArticleMediaUsages(
-      updated.id,
-      contentJson,
-      parsed.data.coverImageUrl || null
-    );
+    try {
+      await syncArticleMediaUsages(
+        updated.id,
+        contentJson,
+        parsed.data.coverImageUrl || null
+      );
+    } catch (error) {
+      console.error("Article saved, but media usage synchronization failed", error);
+    }
+    if (mode === "submit") {
+      try {
+        const reviewers = await prisma.user.findMany({
+          where: {
+            roles: {
+              some: {
+                role: {
+                  name: { in: ["Editor-in-Chief", "Proofreader / Reviewer", "Director of Publication"] },
+                },
+              },
+            },
+          },
+          select: { id: true },
+        });
+        if (reviewers.length > 0) {
+          await prisma.notification.createMany({
+            data: reviewers.map((reviewer) => ({
+              userId: reviewer.id,
+              title: "Nouvelle soumission",
+              message: `« ${parsed.data.title} » attend une revue éditoriale.`,
+              href: "/fr/admin/bureau-editorial",
+            })),
+          });
+        }
+      } catch (error) {
+        console.error("Article submitted, but review notifications failed", error);
+      }
+    }
+    revalidatePath("/fr/admin");
+    revalidatePath("/fr/admin/articles");
+    revalidatePath("/fr/admin/bureau-editorial");
+    return { ok: true, id: updated.id };
   } else {
     const created = await prisma.article.create({
       data: {
@@ -225,40 +273,48 @@ export async function saveArticle(formData: FormData, mode: "draft" | "submit") 
         },
       },
     });
-    await syncArticleMediaUsages(
-      created.id,
-      contentJson,
-      parsed.data.coverImageUrl || null
-    );
-  }
-
-  revalidatePath("/fr/admin");
-  revalidatePath("/fr/admin/articles");
-  if (mode === "submit") {
-    const reviewers = await prisma.user.findMany({
-      where: {
-        roles: {
-          some: {
-            role: {
-              name: { in: ["Editor-in-Chief", "Proofreader / Reviewer", "Director of Publication"] },
+    try {
+      await syncArticleMediaUsages(
+        created.id,
+        contentJson,
+        parsed.data.coverImageUrl || null
+      );
+    } catch (error) {
+      console.error("Article saved, but media usage synchronization failed", error);
+    }
+    if (mode === "submit") {
+      try {
+        const reviewers = await prisma.user.findMany({
+          where: {
+            roles: {
+              some: {
+                role: {
+                  name: { in: ["Editor-in-Chief", "Proofreader / Reviewer", "Director of Publication"] },
+                },
+              },
             },
           },
-        },
-      },
-      select: { id: true },
-    });
-    if (reviewers.length > 0) {
-      await prisma.notification.createMany({
-        data: reviewers.map((reviewer) => ({
-          userId: reviewer.id,
-          title: "Nouvelle soumission",
-          message: `« ${parsed.data.title} » attend une revue éditoriale.`,
-          href: "/fr/admin/bureau-editorial",
-        })),
-      });
+          select: { id: true },
+        });
+        if (reviewers.length > 0) {
+          await prisma.notification.createMany({
+            data: reviewers.map((reviewer) => ({
+              userId: reviewer.id,
+              title: "Nouvelle soumission",
+              message: `« ${parsed.data.title} » attend une revue éditoriale.`,
+              href: "/fr/admin/bureau-editorial",
+            })),
+          });
+        }
+      } catch (error) {
+        console.error("Article submitted, but review notifications failed", error);
+      }
     }
+    revalidatePath("/fr/admin");
+    revalidatePath("/fr/admin/articles");
+    revalidatePath("/fr/admin/bureau-editorial");
+    return { ok: true, id: created.id };
   }
-  return { ok: true };
 }
 
 const transitionSchema = z.object({
@@ -295,7 +351,7 @@ export async function publishArticle(formData: FormData) {
   const session = (await auth()) as Session | null;
   const role = roleFor(session);
   if (!can(role, "articles.publish")) {
-    throw new Error("Seul le Directeur de publication peut publier.");
+    throw new Error("Seul le Directeur de publication ou un administrateur peut publier.");
   }
 
   const articleId = String(formData.get("articleId") ?? "");
@@ -315,6 +371,9 @@ export async function publishArticle(formData: FormData) {
       : { status: "PUBLISHED", publishedAt: new Date(), scheduledAt: null },
   });
   revalidatePath("/fr/admin");
+  revalidatePath("/fr/admin/bureau-editorial");
+  revalidatePath(`/${article.locale}/articles/${article.slug}`);
+  revalidatePath(`/${article.locale}`);
   return { ok: true };
 }
 
@@ -411,8 +470,8 @@ export async function assignArticle(articleId: string, editorId: string) {
 export async function editorDecision(articleId: string, decision: "approve" | "changes" | "reject", comment: string) {
   const session = (await auth()) as Session | null;
   const role = roleFor(session);
-  if (!["Editor-in-Chief", "Proofreader / Reviewer"].includes(role ?? "")) {
-    throw new Error("Seule l’équipe éditoriale peut rendre cette décision.");
+  if (!["Editor-in-Chief", "Proofreader / Reviewer", "Administrator"].includes(role ?? "")) {
+    throw new Error("Seule l’équipe éditoriale ou un administrateur peut rendre cette décision.");
   }
   const user = await currentUser(session);
   if (!user) throw new Error("Compte introuvable.");
@@ -490,13 +549,16 @@ export async function editorDecision(articleId: string, decision: "approve" | "c
     },
   });
   revalidatePath("/fr/admin");
+  revalidatePath("/fr/admin/bureau-editorial");
   return { ok: true };
 }
 
 export async function directorDecision(articleId: string, decision: "publish" | "schedule" | "reject", scheduledAt?: string, comment?: string) {
   const session = (await auth()) as Session | null;
   const role = roleFor(session);
-  if (role !== "Director of Publication") throw new Error("Seul le Directeur de publication peut effectuer cette action.");
+  if (!["Director of Publication", "Administrator"].includes(role ?? "")) {
+    throw new Error("Seul le Directeur de publication ou un administrateur peut effectuer cette action.");
+  }
   const user = await currentUser(session);
   if (!user) throw new Error("Compte introuvable.");
   const article = await prisma.article.findUnique({ where: { id: articleId } });
@@ -542,5 +604,8 @@ export async function directorDecision(articleId: string, decision: "publish" | 
     },
   });
   revalidatePath("/fr/admin");
+  revalidatePath("/fr/admin/bureau-editorial");
+  revalidatePath(`/${article.locale}/articles/${article.slug}`);
+  revalidatePath(`/${article.locale}`);
   return { ok: true };
 }

@@ -4,6 +4,8 @@ import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import { prisma } from "@/lib/prisma";
 
+export const revalidate = 60;
+
 export default async function SearchPage({
   params,
   searchParams,
@@ -90,6 +92,10 @@ export default async function SearchPage({
               <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {articles.map((article) => (
                   <article key={article.id} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                    {article.coverImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={article.coverImageUrl} alt={article.coverImageAlt ?? article.title} className="mb-4 h-44 w-full rounded-md object-cover" />
+                    )}
                     <p className="text-[10px] font-black uppercase tracking-widest text-secondary">{article.category?.name ?? "Actualité"}</p>
                     <Link href={`/${locale}/articles/${article.slug}`} className="mt-2 block text-lg font-black leading-snug text-ink hover:text-primary">{article.title}</Link>
                     {article.excerpt && <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted">{article.excerpt}</p>}

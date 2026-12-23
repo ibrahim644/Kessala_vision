@@ -8,6 +8,8 @@ import type { Metadata } from "next";
 import ShareButtons from "@/components/public/share-buttons";
 import AnalyticsTracker from "@/components/public/analytics-tracker";
 
+export const revalidate = 60;
+
 export async function generateMetadata({
   params,
 }: {
