@@ -68,8 +68,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               image: user.image,
               role: user.roles.map((entry) => entry.role.name).join(", "),
             };
-          } catch {
-            return null;
+          } catch (error) {
+            console.warn("Database login lookup failed; checking the built-in demo account", error);
           }
         }
 

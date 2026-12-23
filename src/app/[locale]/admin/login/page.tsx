@@ -2,12 +2,13 @@
 
 import { signIn } from "next-auth/react";
 import { FormEvent, useState } from "react";
-import { ArrowRight, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import Image from "next/image";
 
 export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -18,7 +19,7 @@ export default function AdminLoginPage() {
     const password = String(form.get("password") ?? "");
     const callbackUrl =
       new URLSearchParams(window.location.search).get("callbackUrl") ??
-      "/fr/admin";
+      `${window.location.pathname.split("/").slice(0, 2).join("/")}/admin`;
 
     const result = await signIn("credentials", {
       username,
@@ -78,7 +79,16 @@ export default function AdminLoginPage() {
               Mot de passe
               <div className="mt-2 flex items-center rounded-md border border-slate-700 bg-slate-900 px-3 focus-within:border-secondary">
                 <LockKeyhole size={17} className="text-slate-500" />
-                <input name="password" type="password" required autoComplete="current-password" className="w-full bg-transparent px-3 py-3 text-sm text-white outline-none" placeholder="••••••••" />
+                <input name="password" type={showPassword ? "text" : "password"} required autoComplete="current-password" className="w-full bg-transparent px-3 py-3 text-sm text-white outline-none" placeholder="••••••••" />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  aria-pressed={showPassword}
+                  className="ml-2 rounded-md p-1.5 text-slate-400 transition hover:text-white"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
             </label>
             <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-md bg-secondary px-5 py-3.5 text-sm font-black text-white transition hover:bg-orange-600 disabled:opacity-60">
