@@ -13,3 +13,6 @@ coverage
 .vercel
 src/generated/prisma
 .neon
+
+.vercel
+.env*
