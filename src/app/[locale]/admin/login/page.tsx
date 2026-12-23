@@ -33,7 +33,7 @@ export default function AdminLoginPage() {
       setLoading(false);
       return;
     }
-    window.location.assign(result?.url ?? callbackUrl);
+    window.location.assign(callbackUrl);
   }
 
   return (
