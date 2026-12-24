@@ -48,7 +48,10 @@ export async function subscribeNewsletter(formData: FormData) {
       unsubscribeTokenHash: createHash("sha256").update(token).digest("hex"),
     },
   });
-  const appUrl = process.env.AUTH_URL ?? "http://localhost:3000";
+  const appUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.AUTH_URL ??
+    "https://www.kessalavision.com";
   const confirmationUrl = `${appUrl}/${locale}/newsletter/confirmation?token=${token}&email=${encodeURIComponent(email)}`;
   await sendEmail({
     to: subscriber.email,
@@ -112,7 +115,10 @@ export async function sendNewsletterCampaign(campaignId: string) {
   });
   let sent = 0;
   for (const subscriber of subscribers) {
-    const appUrl = process.env.AUTH_URL ?? "http://localhost:3000";
+    const appUrl =
+      process.env.NEXT_PUBLIC_SITE_URL ??
+      process.env.AUTH_URL ??
+      "https://www.kessalavision.com";
     const token = subscriber.unsubscribeTokenHash ?? "";
     await sendEmail({
       to: subscriber.email,

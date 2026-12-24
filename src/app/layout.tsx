@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.kessalavision.com"),
   title: "KESSALA VISION",
   description: "Une façon de voir clair. Informer – Éduquer – Transformer.",
   icons: {
