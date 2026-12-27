@@ -1,17 +1,8 @@
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import {
-  Bell,
-  ChevronDown,
   FileText,
-  LayoutDashboard,
   Languages,
-  Menu,
-  Newspaper,
-  Search,
-  Settings,
-  Users,
   Video,
   CheckCircle2,
   Clock3,
@@ -19,7 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { auth } from "@/server/auth/auth";
-import AdminSignOut from "@/components/admin/admin-sign-out";
+import AdminShell from "@/components/admin/admin-shell";
 import { prisma } from "@/lib/prisma";
 
 const rolePermissions: Record<string, string[]> = {
@@ -29,15 +20,6 @@ const rolePermissions: Record<string, string[]> = {
   "Journalist / Correspondent": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions"],
   "Proofreader / Reviewer": ["Vue d'ensemble", "Bureau éditorial", "Articles", "Traductions"],
   "Audiovisual Manager": ["Vue d'ensemble", "Articles", "Médias"],
-};
-
-const sectionIcons: Record<string, typeof LayoutDashboard> = {
-  "Vue d'ensemble": LayoutDashboard,
-  Articles: Newspaper,
-  Traductions: Languages,
-  Utilisateurs: Users,
-  Médias: Video,
-  Paramètres: Settings,
 };
 
 export default async function AdminDashboard({
@@ -112,79 +94,18 @@ export default async function AdminDashboard({
   ]).catch(() => [0, 0, 0]);
 
   return (
-    <main className="min-h-screen bg-slate-100 lg:flex">
-      <aside className="hidden w-[248px] shrink-0 flex-col bg-slate-950 text-white lg:flex">
-        <div className="flex h-[72px] items-center border-b border-white/10 px-6">
-          <Link href={`/${locale}`} aria-label="Accueil KESSALA VISION" className="flex items-center gap-2">
-            <Image src="/kessala-logo.png" alt="KESSALA VISION" width={44} height={44} className="h-11 w-11 rounded-full bg-white object-contain" />
-            <span className="text-sm font-black leading-tight tracking-wide">KESSALA <span className="text-secondary">VISION</span></span>
-          </Link>
-        </div>
-        <nav className="flex-1 space-y-1 px-3 py-5">
-          {menu.map((item, index) => {
-            const Icon = sectionIcons[item] ?? FileText;
-            const href =
-              item === "Vue d'ensemble"
-                ? `/${locale}/admin`
-                : `/${locale}/admin/${item.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-")}`;
-            return (
-              <Link
-                key={item}
-                href={href}
-                className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm font-bold transition ${
-                  index === 0 ? "bg-secondary text-white" : "text-slate-300 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon size={18} />
-                {item}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="border-t border-white/10 p-4">
-          <div className="flex items-center gap-3 rounded-md bg-white/5 p-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-xs font-black">{initials}</div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-bold">{name}</p>
-              <p className="mt-1 truncate text-[10px] text-slate-400">{resolvedRole}</p>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <header className="flex h-[72px] items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
-          <div className="flex items-center gap-3">
-            <button type="button" className="rounded-md border border-slate-200 p-2 text-slate-600 lg:hidden" aria-label="Ouvrir le menu">
-              <Menu size={19} />
-            </button>
-            <div>
-              <p className="text-xs font-bold text-slate-400">Espace rédaction</p>
-              <h1 className="text-lg font-black text-slate-900">Tableau de bord</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <Link href={`/${locale}/admin/recherche`} aria-label="Rechercher" className="hidden h-10 w-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 sm:flex">
-              <Search size={18} />
-            </Link>
-            <Link href={`/${locale}/admin/notifications`} aria-label="Notifications" className="relative h-10 w-10 rounded-md text-slate-500 hover:bg-slate-100">
-              <Bell size={18} className="mx-auto" />
-              {notifications.length > 0 && (
-                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-secondary px-1 text-[8px] font-black text-white">
-                  {notifications.length}
-                </span>
-              )}
-            </Link>
-            <div className="mx-1 h-8 w-px bg-slate-200" />
-            <Link href={`/${locale}/admin/profil`} className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-black text-white">{initials}</div>
-              <ChevronDown size={14} className="hidden text-slate-400 sm:block" />
-            </Link>
-            <AdminSignOut />
-          </div>
-        </header>
-
-        <div className="p-4 lg:p-8">
+    <AdminShell
+      locale={locale}
+      role={role}
+      name={name}
+      notifications={notifications.map((notification) => ({
+        id: notification.id,
+        title: notification.title,
+        message: notification.message,
+        href: notification.href,
+      }))}
+      title="Tableau de bord"
+    >
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-sm font-bold text-secondary">Bonjour, {name.split(" ")[0]}</p>
@@ -276,8 +197,6 @@ export default async function AdminDashboard({
               </Link>
             ))}
           </section>
-        </div>
-      </div>
-    </main>
+    </AdminShell>
   );
 }

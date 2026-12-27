@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   ChevronDown,
@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import AdminSignOut from "./admin-sign-out";
 import { markNotificationsRead } from "@/server/actions/account";
+import ThemeToggle from "@/components/ui/theme-toggle";
+import GoogleTranslator from "@/components/layout/google-translator";
 
 type NotificationRow = {
   id: string;
@@ -76,6 +78,24 @@ export default function AdminShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen]);
+
   const resolvedRole =
     role
       .split(",")
@@ -86,7 +106,7 @@ export default function AdminShell({
 
   return (
     <main className="min-h-screen bg-slate-100 lg:flex">
-      <aside className={`${mobileOpen ? "fixed" : "hidden"} inset-y-0 left-0 z-50 w-[248px] flex-col bg-slate-950 text-white lg:flex lg:static`}>
+      <aside className={`${mobileOpen ? "fixed flex" : "hidden"} inset-y-0 left-0 z-[60] h-dvh w-[248px] flex-col bg-slate-950 text-white lg:flex lg:static lg:h-auto`}>
         <div className="flex h-[72px] items-center justify-between border-b border-white/10 px-6">
           <Link href={`/${locale}`} aria-label="Accueil KESSALA VISION" className="flex items-center gap-2">
             <Image src="/kessala-logo.png" alt="KESSALA VISION" width={44} height={44} className="h-11 w-11 rounded-full bg-white object-contain" />
@@ -94,9 +114,9 @@ export default function AdminShell({
           </Link>
           <button type="button" onClick={() => setMobileOpen(false)} className="lg:hidden" aria-label="Fermer le menu"><X size={20} /></button>
         </div>
-        <nav className="flex-1 space-y-1 px-3 py-5">
+        <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-5">
           {menu.map((item) => (
-            <Link key={item} href={hrefFor(locale, item)} className="flex items-center gap-3 rounded-md px-3 py-3 text-sm font-bold text-slate-300 transition hover:bg-white/10 hover:text-white">
+            <Link key={item} href={hrefFor(locale, item)} onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-md px-3 py-3 text-sm font-bold text-slate-300 transition hover:bg-white/10 hover:text-white">
               {item === "Articles" ? <Newspaper size={18} /> : item === "Traductions" ? <Languages size={18} /> : item === "Utilisateurs" ? <Users size={18} /> : item === "Médias" ? <Video size={18} /> : item === "Paramètres" ? <Settings size={18} /> : item === "Vue d'ensemble" ? <LayoutDashboard size={18} /> : <FileText size={18} />}
               {item}
             </Link>
@@ -118,6 +138,8 @@ export default function AdminShell({
             <div><p className="text-xs font-bold text-slate-400">Espace rédaction</p><h1 className="text-lg font-black text-slate-900">{title}</h1></div>
           </div>
           <div className="relative flex items-center gap-1 sm:gap-2">
+            <GoogleTranslator />
+            <ThemeToggle />
             <button type="button" onClick={() => setSearchOpen(true)} aria-label="Rechercher" className="hidden h-10 w-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 sm:flex"><Search size={18} /></button>
             <button type="button" onClick={() => setNotificationsOpen((value) => !value)} aria-label="Notifications" className="relative h-10 w-10 rounded-md text-slate-500 hover:bg-slate-100">
               <Bell size={18} className="mx-auto" />

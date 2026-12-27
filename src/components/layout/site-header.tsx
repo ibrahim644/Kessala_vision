@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Search,
   Menu,
@@ -12,7 +12,8 @@ import {
   Facebook,
   Youtube,
 } from "lucide-react";
-import LanguageSwitcher from "./language-switcher";
+import GoogleTranslator from "./google-translator";
+import ThemeToggle from "@/components/ui/theme-toggle";
 
 const navigation = [
   { label: "Accueil", href: "" },
@@ -40,6 +41,24 @@ export default function SiteHeader({
   breakingNews?: string | string[];
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
+
   const today = new Intl.DateTimeFormat(
     locale === "ha" ? "ha" : locale === "en" ? "en-GB" : "fr-FR",
     {
@@ -85,7 +104,8 @@ export default function SiteHeader({
         </Link>
 
         <div className="hidden items-center gap-5 md:flex">
-          <LanguageSwitcher />
+          <GoogleTranslator />
+          <ThemeToggle />
 
           <Link
             href={`/${locale}/recherche`}
@@ -97,13 +117,20 @@ export default function SiteHeader({
         </div>
 
         <div className="flex items-center gap-3 md:hidden">
-          <LanguageSwitcher />
+          <GoogleTranslator />
+          <ThemeToggle />
 
           <button
             type="button"
             aria-label="Open navigation"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
             className="rounded-md bg-paper p-2 text-primary"
-            onClick={() => setMenuOpen(true)}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setMenuOpen(true);
+            }}
           >
             <Menu size={23} />
           </button>
@@ -132,14 +159,14 @@ export default function SiteHeader({
       </nav>
 
       {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[100] md:hidden" role="dialog" aria-modal="true">
           <button
             type="button"
             className="absolute inset-0 bg-slate-950/50"
             aria-label="Close navigation"
             onClick={() => setMenuOpen(false)}
           />
-          <div className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-white shadow-2xl">
+          <div id="mobile-navigation" className="absolute inset-y-0 right-0 flex h-dvh w-[88%] max-w-sm flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b px-5 py-4">
               <Image src="/kessala-logo.png" alt="KESSALA VISION" width={56} height={56} className="h-14 w-14 rounded-full object-contain" />
               <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="rounded-md p-2 text-ink">
