@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import LocaleDocumentSettings from "@/components/layout/locale-document-settings";
 import AnalyticsTracker from "@/components/public/analytics-tracker";
+import FloatingWhatsApp from "@/components/public/floating-whatsapp";
 
 export const metadata: Metadata = {
   title: {
@@ -44,6 +45,7 @@ export default async function LocaleLayout({
     <NextIntlClientProvider messages={messages}>
       <AnalyticsTracker kind="PAGE_VIEW" locale={locale} />
       <LocaleDocumentSettings locale={locale} />
+      <FloatingWhatsApp />
       {children}
     </NextIntlClientProvider>
   );

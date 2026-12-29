@@ -20,10 +20,10 @@ export default async function SiteFooter({
     socialSetting?.value && typeof socialSetting.value === "object"
       ? (socialSetting.value as Record<string, unknown>)
       : {};
-  const facebookUrl = String(social.facebook ?? process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK_URL ?? "https://www.facebook.com/");
-  const youtubeUrl = String(social.youtube ?? process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE_URL ?? "https://www.youtube.com/");
-  const instagramUrl = String(social.instagram ?? process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL ?? "");
-  const whatsappUrl = String(social.whatsapp ?? process.env.NEXT_PUBLIC_SOCIAL_WHATSAPP_URL ?? "");
+  const facebookUrl = String(social.facebook ?? process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK_URL ?? "https://www.facebook.com/kessalavision");
+  const youtubeUrl = String(social.youtube ?? process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE_URL ?? "https://www.youtube.com/results?search_query=kessala+vision+channel");
+  const instagramUrl = String(social.instagram ?? process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL ?? "https://www.instagram.com/kessalavision/");
+  const whatsappUrl = String(social.whatsapp ?? process.env.NEXT_PUBLIC_SOCIAL_WHATSAPP_URL ?? "https://wa.me/22796413131");
   return (
     <footer className="bg-primary text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-3">

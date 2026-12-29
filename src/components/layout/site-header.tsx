@@ -10,6 +10,8 @@ import {
   CalendarDays,
   X,
   Facebook,
+  Instagram,
+  MessageCircle,
   Youtube,
 } from "lucide-react";
 import GoogleTranslator from "./google-translator";
@@ -79,9 +81,49 @@ export default function SiteHeader({
             <span>Maïné-Soroa, Niger</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <CalendarDays size={14} />
-            <span className="capitalize">{today}</span>
+          <div className="flex items-center gap-4">
+            <div className="hidden items-center gap-2 sm:flex">
+              <CalendarDays size={14} />
+              <span className="capitalize">{today}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <a
+                href="https://www.facebook.com/kessalavision"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="transition hover:text-blue-200"
+              >
+                <Facebook size={16} />
+              </a>
+              <a
+                href="https://www.instagram.com/kessalavision/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="transition hover:text-pink-200"
+              >
+                <Instagram size={16} />
+              </a>
+              <a
+                href="https://www.youtube.com/results?search_query=kessala+vision+channel"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                className="transition hover:text-red-200"
+              >
+                <Youtube size={16} />
+              </a>
+              <a
+                href="https://wa.me/22796413131"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="transition hover:text-green-200"
+              >
+                <MessageCircle size={16} />
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -186,8 +228,10 @@ export default function SiteHeader({
               ))}
             </div>
             <div className="flex items-center gap-5 border-t px-5 py-5">
-              <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={20} /></a>
-              <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Youtube size={20} /></a>
+              <a href="https://www.facebook.com/kessalavision" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={20} /></a>
+              <a href="https://www.instagram.com/kessalavision/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={20} /></a>
+              <a href="https://www.youtube.com/results?search_query=kessala+vision+channel" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Youtube size={20} /></a>
+              <a href="https://wa.me/22796413131" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><MessageCircle size={20} /></a>
             </div>
           </div>
         </div>
